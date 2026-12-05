@@ -4,60 +4,8 @@ function addCJKSpacing(str) {
     .replace(/([A-Za-z0-9])([一-龥])/g, "$1 $2");
 }
 
-// ---- 匯出選項（全域共用，存在 localStorage）----
-const EXPORT_OPTS_KEY = "export-options";
-const exportOpts = { skipEmpty: true, numbering: true };
-try {
-  Object.assign(
-    exportOpts,
-    JSON.parse(localStorage.getItem(EXPORT_OPTS_KEY) || "{}"),
-  );
-} catch {}
-
-function saveExportOpts() {
-  try {
-    localStorage.setItem(EXPORT_OPTS_KEY, JSON.stringify(exportOpts));
-  } catch {}
-}
-
-// 有文字欄位或勾選框，但文字全部空白、且沒有勾選任何選項的項目視為「未填」
-function isLiEmpty(li) {
-  if (li.querySelector(".date-picker-trigger")) return false;
-  const inputs = li.querySelectorAll('input[type="text"], input[type="checkbox"]');
-  if (!inputs.length) return false;
-  return Array.from(inputs).every((el) =>
-    el.type === "checkbox" ? !el.checked : !el.value.trim(),
-  );
-}
-
 function getExportItems(formEl) {
-  const items = Array.from(formEl.querySelectorAll(".form-list > li"));
-  return exportOpts.skipEmpty ? items.filter((li) => !isLiEmpty(li)) : items;
-}
-
-function renderExportOptions() {
-  document.querySelectorAll(".export-bar").forEach((bar) => {
-    const row = document.createElement("div");
-    row.className = "export-options";
-    row.innerHTML = `
-      <label><input type="checkbox" data-opt="skipEmpty" />略過未填項目</label>
-      <label><input type="checkbox" data-opt="numbering" />輸出項目編號</label>`;
-    bar.prepend(row);
-  });
-  syncExportOptions();
-  document.addEventListener("change", (e) => {
-    const opt = e.target.dataset?.opt;
-    if (!opt) return;
-    exportOpts[opt] = e.target.checked;
-    saveExportOpts();
-    syncExportOptions();
-  });
-}
-
-function syncExportOptions() {
-  document.querySelectorAll(".export-options input[data-opt]").forEach((cb) => {
-    cb.checked = !!exportOpts[cb.dataset.opt];
-  });
+  return Array.from(formEl.querySelectorAll(".form-list > li"));
 }
 
 function copyText(formId, title) {
@@ -67,7 +15,7 @@ function copyText(formId, title) {
   const lines = [formTitle, ""];
 
   getExportItems(formEl).forEach((li, idx) => {
-    let line = exportOpts.numbering ? idx + 1 + ". " : "";
+    let line = idx + 1 + ". ";
 
     li.childNodes.forEach((node) => {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -127,21 +75,24 @@ function collectLiSegments(li) {
     });
   }
 
+  // 整列標紅/粗體（對應原圖）時，子元素一併繼承
+  const liRed = li.classList.contains("red");
+  const liBold = li.classList.contains("bold");
   li.childNodes.forEach((node) => {
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const el = node;
     if (el.classList.contains("item-label")) {
       walk(el, {
-        red: el.classList.contains("red"),
+        red: liRed || el.classList.contains("red"),
         underline: el.classList.contains("underline"),
-        bold: el.classList.contains("bold"),
+        bold: liBold || el.classList.contains("bold"),
       });
     } else if (el.classList.contains("cb-group")) {
       const cb = el.querySelector('input[type="checkbox"]');
       const checked = !!(cb && cb.checked);
       segments.push({
         text: checked ? "☑" : "☐",
-        color: checked ? FORM_INK : "#666",
+        color: checked ? FORM_INK : liRed ? FORM_RED : "#666",
         bold: checked,
         big: true,
       });
@@ -149,7 +100,7 @@ function collectLiSegments(li) {
       const lbl = el.querySelector("label");
       if (lbl) {
         walk(lbl, {
-          red: lbl.classList.contains("red"),
+          red: liRed || lbl.classList.contains("red"),
           underline: lbl.classList.contains("underline"),
         });
       }
@@ -208,7 +159,7 @@ function generateFormImage(btn) {
   const titleFontSize = 18;
   const topMargin = 40;
 
-  const contentX = marginX + (exportOpts.numbering ? indentWidth : 0);
+  const contentX = marginX + indentWidth;
   const contentWidth = cssWidth - contentX - marginRight;
 
   const meas = document.createElement("canvas");
@@ -256,7 +207,7 @@ function generateFormImage(btn) {
     });
     if (curLine.length) lines.push(curLine);
     if (!lines.length) lines.push([]);
-    renderedItems.push({ lines });
+    renderedItems.push({ lines, red: li.classList.contains("red") });
   });
 
   let totalLines = 0;
@@ -274,7 +225,9 @@ function generateFormImage(btn) {
   ctx.fillRect(0, 0, cssWidth, contentHeight);
   ctx.textBaseline = "alphabetic";
 
-  ctx.fillStyle = "#000";
+  ctx.fillStyle = formCard.querySelector(".form-title").classList.contains("red")
+    ? FORM_RED
+    : "#000";
   ctx.font = `bold ${titleFontSize}px ${FORM_FONT_STACK}`;
   ctx.textAlign = "center";
   ctx.fillText(title, cssWidth / 2, topMargin);
@@ -283,8 +236,8 @@ function generateFormImage(btn) {
   let y = topMargin + titleFontSize + 26;
   renderedItems.forEach((item, idx) => {
     ctx.font = fontStr(false, false);
-    ctx.fillStyle = FORM_BLACK;
-    if (exportOpts.numbering) ctx.fillText(idx + 1 + ".", marginX, y);
+    ctx.fillStyle = item.red ? FORM_RED : FORM_BLACK;
+    ctx.fillText(idx + 1 + ".", marginX, y);
     item.lines.forEach((line) => {
       let x = contentX;
       line.forEach((tok) => {
@@ -786,7 +739,6 @@ function bindEvents() {
 }
 
 bindEvents();
-renderExportOptions();
 
 const _schedule = [
   { name: "終端箱拆除", date: "2026-06-03" },

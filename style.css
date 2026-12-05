@@ -344,6 +344,34 @@ body {
   margin-left: -26px;
 }
 
+.form-list li.red::before {
+  color: inherit;
+}
+.form-list li.red input[type="checkbox"]:not(:checked) {
+  border-color: var(--alert);
+}
+
+.pipe-hint {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: 12.5px;
+  font-weight: normal;
+  line-height: 1.7;
+  color: #888;
+}
+
+.pipe-diagram {
+  flex-basis: 100%;
+  margin: 4px 0;
+}
+.pipe-diagram svg {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+}
+
 .item-label {
   flex-shrink: 0;
   white-space: nowrap;
@@ -456,22 +484,6 @@ input[type="checkbox"]:focus-visible {
   justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.export-options {
-  flex-basis: 100%;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  font-size: 13.5px;
-  color: var(--steel);
-}
-.export-options label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
 }
 
 .copy-btn {
