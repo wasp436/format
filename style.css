@@ -567,123 +567,18 @@ input[type="checkbox"]:focus-visible {
   cursor: pointer;
 }
 
-/* 遮罩 */
-.picker-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(11, 17, 26, 0.5);
-  z-index: 9999;
-  align-items: flex-end;
-}
-.picker-overlay.open {
-  display: flex;
-}
-
-/* 底部彈出面板 */
-.picker-modal {
-  width: 100%;
-  background: #fff;
-  border-radius: 12px 12px 0 0;
-  overflow: hidden;
-}
-
-/* 工具列 */
-.picker-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--line);
-  font-size: 15px;
-}
-.picker-toolbar button {
-  background: none;
-  border: none;
-  font-size: 16px;
-  font-family: inherit;
-  cursor: pointer;
-  padding: 4px 8px;
-}
-.picker-cancel-btn {
-  color: var(--steel);
-}
-.picker-confirm-btn {
-  color: var(--navy);
-  font-weight: bold;
-}
-
-/* 欄位容器 */
-.picker-body {
-  display: flex;
-  height: 200px;
+.date-picker-trigger {
   position: relative;
-  overflow: hidden;
 }
-
-/* 中央高亮 */
-.picker-highlight {
+.date-native {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 40px;
-  background: var(--alert-soft);
-  box-shadow: inset 0 0 0 1px var(--line);
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* 上下淡出 */
-.picker-body::before,
-.picker-body::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 80px;
-  z-index: 2;
-  pointer-events: none;
-}
-.picker-body::before {
-  top: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.92),
-    transparent
-  );
-}
-.picker-body::after {
-  bottom: 0;
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.92), transparent);
-}
-
-/* 滾動欄 */
-.picker-col {
-  flex: 1;
-  overflow-y: scroll;
-  scroll-snap-type: y mandatory;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-}
-.picker-col::-webkit-scrollbar {
-  display: none;
-}
-
-/* 選項 */
-.picker-item {
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  scroll-snap-align: center;
-  color: var(--deep);
-  user-select: none;
-}
-.picker-pad {
-  height: 40px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
 }
 
 #toast {

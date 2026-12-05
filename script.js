@@ -338,16 +338,9 @@ function clearForm() {
     cb.checked = false;
   });
 
-  const today = new Date();
-  const y = today.getFullYear();
-  const m = today.getMonth() + 1;
-  const d = today.getDate();
-  const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  const label = `${y - 1911}.${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`;
-  formCard.querySelectorAll(".date-picker-trigger").forEach((el) => {
-    el.dataset.date = dateStr;
-    el.textContent = label;
-  });
+  formCard
+    .querySelectorAll(".date-picker-trigger")
+    .forEach((el) => setTriggerDate(el, todayIso()));
 
   saveFormState(formCard.id);
   showToast("已清空！");
@@ -440,9 +433,10 @@ function fillLiFromLine(li, line) {
     if (el.classList.contains("date-picker-trigger")) {
       if (/^\d{2,3}\.\d{1,2}\.\d{1,2}$/.test(val)) {
         const [rocY, m, d] = val.split(".").map(Number);
-        const y = rocY + 1911;
-        el.dataset.date = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        el.textContent = `${rocY}.${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`;
+        setTriggerDate(
+          el,
+          `${rocY + 1911}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+        );
       }
     } else {
       el.value = val;
@@ -496,134 +490,26 @@ function showTab(index) {
   });
 }
 
-// ---- 日期選擇器 ----
-const ITEM_H = 40;
-let pickerTarget = null;
-let yearArr = [],
-  monthArr = [],
-  dayArr = [];
-
-function openDatePicker(el) {
-  pickerTarget = el;
-  const val = el.dataset.date;
-  const today = new Date();
-  let y = today.getFullYear(),
-    m = today.getMonth() + 1,
-    d = today.getDate();
-  if (val) {
-    const p = val.split("-").map(Number);
-    if (p.length === 3) {
-      y = p[0];
-      m = p[1];
-      d = p[2];
-    }
-  }
-  document.getElementById("date-picker-overlay").classList.add("open");
-  setTimeout(() => initPicker(y, m, d), 10);
+// ---- 日期（原生日期選擇器，畫面顯示民國年）----
+function setTriggerDate(el, iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  el.dataset.date = iso;
+  el.querySelector(".date-native").value = iso;
+  el.querySelector(".date-text").textContent =
+    `${y - 1911}.${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`;
 }
 
-function closeDatePicker(doConfirm) {
-  if (doConfirm && pickerTarget) {
-    const y = yearArr[getIdx("pcol-year")];
-    const m = monthArr[getIdx("pcol-month")];
-    const d = dayArr[getIdx("pcol-day")];
-    if (y != null && m != null && d != null) {
-      pickerTarget.dataset.date = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-      pickerTarget.textContent = `${y - 1911}.${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`;
-      const card = pickerTarget.closest(".form-card");
-      if (card) saveFormState(card.id);
-    }
-  }
-  document.getElementById("date-picker-overlay").classList.remove("open");
-  pickerTarget = null;
-}
-
-function initPicker(y, m, d) {
-  const curY = new Date().getFullYear();
-  yearArr = [];
-  for (let yr = curY - 2; yr <= curY + 1; yr++) yearArr.push(yr);
-  monthArr = Array.from({ length: 12 }, (_, i) => i + 1);
-  const dMax = new Date(y, m, 0).getDate();
-  dayArr = Array.from({ length: dMax }, (_, i) => i + 1);
-
-  fillCol(
-    "pcol-year",
-    yearArr.map((v) => v - 1911 + "年"),
-    yearArr.indexOf(y),
-  );
-  fillCol(
-    "pcol-month",
-    monthArr.map((v) => v + "月"),
-    monthArr.indexOf(m),
-  );
-  fillCol(
-    "pcol-day",
-    dayArr.map((v) => v + "日"),
-    dayArr.indexOf(d),
-  );
-
-  const onYM = debounce(rebuildDays, 120);
-  document.getElementById("pcol-year").onscroll = onYM;
-  document.getElementById("pcol-month").onscroll = onYM;
-}
-
-function rebuildDays() {
-  const y = yearArr[getIdx("pcol-year")] || new Date().getFullYear();
-  const m = monthArr[getIdx("pcol-month")] || new Date().getMonth() + 1;
-  const oldD = dayArr[getIdx("pcol-day")] || 1;
-  const dMax = new Date(y, m, 0).getDate();
-  dayArr = Array.from({ length: dMax }, (_, i) => i + 1);
-  fillCol(
-    "pcol-day",
-    dayArr.map((v) => v + "日"),
-    Math.min(oldD, dMax) - 1,
-  );
-}
-
-function fillCol(id, labels, selIdx) {
-  const col = document.getElementById(id);
-  col.onscroll = null;
-  col.innerHTML = "";
-  for (let i = 0; i < 2; i++) col.appendChild(makePad());
-  labels.forEach((txt) => {
-    const div = document.createElement("div");
-    div.className = "picker-item";
-    div.textContent = txt;
-    col.appendChild(div);
-  });
-  for (let i = 0; i < 2; i++) col.appendChild(makePad());
-  col.scrollTop = Math.max(0, selIdx) * ITEM_H;
-}
-
-function makePad() {
-  const d = document.createElement("div");
-  d.className = "picker-pad";
-  return d;
-}
-
-function getIdx(id) {
-  const col = document.getElementById(id);
-  return Math.round(col.scrollTop / ITEM_H);
-}
-
-function debounce(fn, ms) {
-  let t;
-  return function () {
-    clearTimeout(t);
-    t = setTimeout(fn, ms);
-  };
+function todayIso() {
+  const t = new Date();
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }
 
 (function setTodayOnLoad() {
-  const today = new Date();
-  const y = today.getFullYear();
-  const m = today.getMonth() + 1;
-  const d = today.getDate();
-  const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  const label = `${y - 1911}.${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`;
   document.querySelectorAll(".date-picker-trigger").forEach((el) => {
-    el.dataset.date = dateStr;
-    el.textContent = label;
+    // 透明的原生 date input 蓋在文字上，點擊即開啟系統日期選擇器
+    el.innerHTML =
+      '<span class="date-text"></span><input type="date" class="date-native" />';
+    setTriggerDate(el, todayIso());
   });
 })();
 
@@ -635,6 +521,8 @@ document.querySelectorAll(".form-panel:not(#panel-4)").forEach((panel) => {
     li.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
       if (cb !== e.target) cb.checked = false;
     });
+    // 表單的 change 存檔先於此處觸發，取消勾選後要再存一次
+    saveFormState(li.closest(".form-card").id);
   });
 });
 
@@ -674,13 +562,8 @@ function loadFormState(formId) {
     card.querySelectorAll(".date-picker-trigger").forEach((el, i) => {
       if (state.dates?.[i]?.text) {
         const date = state.dates[i].date;
-        if (date) {
-          const [y, m, d] = date.split("-").map(Number);
-          el.dataset.date = date;
-          el.textContent = `${y - 1911}.${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`;
-        } else {
-          el.textContent = state.dates[i].text;
-        }
+        if (date) setTriggerDate(el, date);
+        else el.querySelector(".date-text").textContent = state.dates[i].text;
       }
     });
   } catch {}
@@ -697,8 +580,9 @@ function bindEvents() {
     const imgBtn = e.target.closest(".view-img-link");
     if (imgBtn) return openImgModal(imgBtn.dataset.img);
 
-    const dateTrigger = e.target.closest(".date-picker-trigger");
-    if (dateTrigger) return openDatePicker(dateTrigger);
+    // 桌面版 Chrome 點欄位本體不會自動彈出，手動開啟
+    if (e.target.classList.contains("date-native"))
+      return e.target.showPicker?.();
 
     const copyBtn = e.target.closest(".copy-btn");
     if (copyBtn)
@@ -711,16 +595,11 @@ function bindEvents() {
     if (genBtn) return generateFormImage(genBtn);
   });
 
-  const pickerOverlay = document.getElementById("date-picker-overlay");
-  pickerOverlay.addEventListener("click", (e) => {
-    if (e.target === pickerOverlay) closeDatePicker(false);
+  document.querySelector(".content").addEventListener("change", (e) => {
+    if (!e.target.classList.contains("date-native") || !e.target.value) return;
+    setTriggerDate(e.target.parentElement, e.target.value);
+    saveFormState(e.target.closest(".form-card").id);
   });
-  pickerOverlay
-    .querySelector(".picker-cancel-btn")
-    .addEventListener("click", () => closeDatePicker(false));
-  pickerOverlay
-    .querySelector(".picker-confirm-btn")
-    .addEventListener("click", () => closeDatePicker(true));
 
   document.getElementById("schedule-close").addEventListener("click", () => {
     document.getElementById("schedule-modal").classList.remove("open");
